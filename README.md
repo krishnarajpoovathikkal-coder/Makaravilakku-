@@ -56,7 +56,7 @@ git push -u origin main
 ## Hostinger deployment (Node.js Web App)
 
 1. hPanel → Websites → **Create site** → **Web App** → connect GitHub → pick the repository, branch `main`.
-2. Settings: Node **22**, build command `npm run build`, start command `npm start`, entry file `server/index.js`,
+2. Settings: Node **24**, build command `npm run build`, start command `npm start`, entry file `server/index.js`,
    output directory `dist`. Choose the Express/other Node preset rather than a static (Vite) preset, so that the server runs.
 3. **Environment variables**: all `VITE_…` values from `.env.example`. Leave `VITE_DEMO_MODE=false`.
    `VITE_` values are baked in at build time, so **redeploy after changing them**.
