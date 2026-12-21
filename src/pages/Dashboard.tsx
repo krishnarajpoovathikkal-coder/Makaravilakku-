@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Plus } from 'lucide-react';
 import { useApp } from '../context/app';
-import { cashSummary, deadlineInfo, goodsValue, materials, memberRows, offeringSummary } from '../domain/calc';
+import { cashSummary, deadlineInfo, goodsValue, materials, memberRows, offeringSummary, pendingQty } from '../domain/calc';
 import { fmtDate, inr, num } from '../domain/format';
 import { Card, Page, Progress, Stat, Table } from '../components/ui';
 
@@ -33,6 +33,14 @@ export default function Dashboard() {
   const members = memberRows(data.members, data.offerings, data.offering_receipts, today, settings.deadline);
   const d = deadlineInfo(data.offerings, today, settings.deadline, settings.reminderDates);
   const maxAssigned = Math.max(1, ...members.map((x) => x.total));
+
+  // Rice and oil on the offerings assigned to a member: received (green) and still to come (red).
+  const goodsCell = (memberId: string, category: 'rice' | 'oil') => {
+    const list = data.offerings.filter((x) => x.memberId === memberId && x.category === category && x.status !== 'CANCELLED');
+    const got = list.reduce((a, x) => a + x.received, 0);
+    const due = list.reduce((a, x) => a + pendingQty(x), 0);
+    return <span key={category} className="whitespace-nowrap font-bold"><span className="text-emerald-700">{num(got)}</span> <span className="text-red-700">({num(due)})</span></span>;
+  };
 
   return (
     <Page title="Dashboard" actions={<Link to="/add" className="btn-primary"><Plus size={16} /> ഓഫർ ചേർക്കുക</Link>}>
@@ -84,8 +92,9 @@ export default function Dashboard() {
       </Card>
 
       <Card title="അംഗങ്ങൾ">
-        <Table head={['അംഗം', 'ചേർത്തത്', 'ചുമതല', 'ലഭിച്ചു', 'ബാക്കി', 'പുരോഗതി']}
-          rows={members.filter((x) => x.active || x.total).map((x) => [x.name, x.registered, x.total, x.received, x.pending + x.partial,
+        <p className="mb-2 text-xs"><span className="font-bold text-emerald-700">പച്ച = കിട്ടിയത്</span> · <span className="font-bold text-red-700">(ചുവപ്പ്) = കിട്ടാനുള്ളത്</span></p>
+        <Table head={['അംഗം', 'അരി kg', 'എണ്ണ പാട്ട', 'ചേർത്തത്', 'ചുമതല', 'ലഭിച്ചു', 'ബാക്കി', 'പുരോഗതി']}
+          rows={members.filter((x) => x.active || x.total).map((x) => [x.name, goodsCell(x.id, 'rice'), goodsCell(x.id, 'oil'), x.registered, x.total, x.received, x.pending + x.partial,
             <div key="p" className="w-28" style={{ width: `${Math.max(30, (x.total / maxAssigned) * 112)}px` }}><Progress value={x.received} max={x.total} /></div>])} />
       </Card>
     </Page>
