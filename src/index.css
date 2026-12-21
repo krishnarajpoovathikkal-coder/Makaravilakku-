@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@font-face { font-family: 'Manjari'; src: url('/fonts/Manjari-Regular.ttf'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Manjari'; src: url('/fonts/Manjari-Bold.ttf'); font-weight: 700; font-display: swap; }
+
+@theme {
+  --font-sans: 'Manjari', 'Noto Sans Malayalam', system-ui, sans-serif;
+  --color-forest-600: #1f6b47;
+  --color-forest-700: #19573a;
+  --color-forest-800: #14432f;
+  --color-forest-900: #0e3323;
+  --color-forest-950: #08211a;
+  --color-gold-300: #ecd27a;
+  --color-gold-500: #c9a227;
+  --color-cream-50: #fdfaf1;
+  --color-cream-100: #f8f1dc;
+  --color-cream-200: #efe5c6;
+  --color-cream-300: #e2d5ac;
+}
+
+html { font-size: 17px; }
+body { @apply bg-cream-50 font-sans text-stone-900 antialiased; }
+button { cursor: pointer; }
+
+@utility card { @apply rounded-2xl border border-cream-300 bg-white p-4 shadow-sm; }
+@utility input { @apply w-full min-h-11 rounded-xl border border-cream-300 bg-white px-3 py-2 font-normal outline-none focus:border-forest-600 focus:ring-2 focus:ring-forest-600/30; }
+@utility badge { @apply shrink-0 rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap; }
+@utility btn-primary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-forest-800 px-4 py-2 font-bold text-white hover:bg-forest-700 disabled:opacity-50; }
+@utility btn-outline { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-forest-700 bg-white px-3 py-2 text-forest-900 hover:bg-cream-100 disabled:opacity-50; }
+@utility btn-danger { @apply inline-flex min-h-11 items-center justify-center rounded-xl bg-red-700 px-4 py-2 font-bold text-white disabled:opacity-50; }

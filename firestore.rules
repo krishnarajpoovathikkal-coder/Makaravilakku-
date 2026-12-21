@@ -1,0 +1,135 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Only accounts listed in users/{uid} (added by hand in the console) can use the data.
+    // Signing up alone gives no access.
+    function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function committee() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && profile().get('active', true) == true;
+    }
+    function admin() { return committee() && profile().get('role', 'member') == 'admin'; }
+
+    function newRecord() {
+      return request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.createdBy is string
+        && request.resource.data.createdBy.size() > 0;
+    }
+    function changedOnly(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    function reversal(newStatus) {
+      return resource.data.status == 'ACTIVE'
+        && request.resource.data.status == newStatus
+        && changedOnly(['status', 'reverseReason', 'cancelReason', 'updatedBy', 'updatedByName', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time;
+    }
+    function positive(n) { return n is number && n > 0 && n <= 1000000000; }
+
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+      match /devices/{deviceId} {
+        allow read, create, update: if committee() && request.auth.uid == uid;
+      }
+    }
+
+    match /members/{id} {
+      allow read: if committee();
+      allow create, update: if admin() && request.resource.data.name is string && request.resource.data.name.size() > 0;
+    }
+
+    // "app" = festival settings (admin only); "stock" = guard against using more than was received.
+    match /settings/{id} {
+      allow read: if committee();
+      allow create, update: if (id == 'app' && admin())
+        || (id == 'stock' && committee() && request.resource.data.items is map);
+    }
+
+    match /offerings/{id} {
+      allow read: if committee();
+      allow create: if committee() && newRecord()
+        && request.resource.data.status == 'PENDING'
+        && request.resource.data.received == 0
+        && positive(request.resource.data.quantity)
+        && request.resource.data.donorName is string && request.resource.data.donorName.size() > 0
+        && request.resource.data.category in ['rice', 'oil', 'cash', 'coconut', 'other'];
+      allow update: if committee()
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.createdBy == resource.data.createdBy
+        && resource.data.status != 'CANCELLED'
+        && positive(request.resource.data.quantity)
+        && request.resource.data.received >= 0
+        && (request.resource.data.status != 'CANCELLED' || resource.data.received == 0);
+    }
+
+    match /offering_receipts/{id} {
+      allow read: if committee();
+      allow create: if committee() && newRecord()
+        && request.resource.data.status == 'ACTIVE'
+        && positive(request.resource.data.quantity)
+        // the offering must be updated in the same transaction
+        && getAfter(/databases/$(database)/documents/offerings/$(request.resource.data.offeringId)).data.updatedAt == request.time;
+      allow update: if committee() && reversal('REVERSED');
+    }
+
+    match /income/{id} {
+      allow read: if committee();
+      allow create: if committee() && newRecord()
+        && request.resource.data.status == 'ACTIVE'
+        && positive(request.resource.data.amount)
+        && (
+          // manual income
+          (request.resource.data.offeringId == '' && request.resource.data.receiptId == '' && !id.matches('rcpt_.*'))
+          // offering cash: one entry per receipt, with the same amount
+          || (id == 'rcpt_' + request.resource.data.receiptId
+              && getAfter(/databases/$(database)/documents/offering_receipts/$(request.resource.data.receiptId)).data.quantity == request.resource.data.amount
+              && getAfter(/databases/$(database)/documents/offering_receipts/$(request.resource.data.receiptId)).data.createdAt == request.time)
+        );
+      allow update: if committee() && reversal('REVERSED');
+    }
+
+    match /expenses/{id} {
+      allow read: if committee();
+      allow create: if committee() && newRecord()
+        && request.resource.data.status == 'ACTIVE' && positive(request.resource.data.amount);
+      allow update: if committee() && resource.data.status == 'ACTIVE'
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.status in ['ACTIVE', 'CANCELLED']
+        && positive(request.resource.data.amount);
+    }
+
+    match /material_usage/{id} {
+      allow read: if committee();
+      allow create: if committee() && newRecord()
+        && request.resource.data.status == 'ACTIVE' && positive(request.resource.data.quantity);
+      allow update: if committee() && reversal('CANCELLED');
+    }
+
+    // Append-only history.
+    match /activity_logs/{id} {
+      allow read: if committee();
+      allow create: if committee() && request.resource.data.at == request.time
+        && request.resource.data.memberId is string && request.resource.data.action is string;
+    }
+
+    // Written only by the server (Admin SDK bypasses rules).
+    match /notifications/{id} {
+      allow read: if committee();
+    }
+
+    // Bill photos when VITE_RECEIPT_STORAGE=firestore.
+    match /receipt_images/{id} {
+      allow read: if committee();
+      allow create: if committee() && request.resource.data.dataUrl is string
+        && request.resource.data.dataUrl.size() < 950000
+        && request.resource.data.dataUrl.matches('^data:image/jpeg;base64,.*');
+    }
+
+    // Everything else is denied. Nothing allows delete.
+  }
+}
