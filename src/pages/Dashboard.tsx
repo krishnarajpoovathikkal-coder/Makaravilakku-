@@ -29,7 +29,7 @@ export default function Dashboard() {
   const o = offeringSummary(data.offerings);
   const c = cashSummary(data.offerings, data.income, data.expenses);
   const g = goodsValue(data.offerings, data.offering_receipts, settings);
-  const m = materials(data.offerings, data.offering_receipts, data.material_usage);
+  const m = materials(data.offerings, data.offering_receipts, data.material_usage).filter((r) => r.category === 'rice' || r.category === 'oil');
   const members = memberRows(data.members, data.offerings, data.offering_receipts, today, settings.deadline);
   const d = deadlineInfo(data.offerings, today, settings.deadline, settings.reminderDates);
   const maxAssigned = Math.max(1, ...members.map((x) => x.total));
