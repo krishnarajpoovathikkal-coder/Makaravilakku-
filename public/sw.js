@@ -1,5 +1,5 @@
-const CACHE = 'nediyavila-v1';
-const SHELL = ['/', '/manifest.webmanifest', '/fonts/Manjari-Regular.ttf', '/fonts/Manjari-Bold.ttf', '/icons/icon.svg', '/icons/icon-192.png'];
+const CACHE = 'nediyavila-v2';
+const SHELL = ['/', '/manifest.webmanifest', '/fonts/Manjari-Regular.ttf', '/fonts/Manjari-Bold.ttf', '/icons/ayyappa.svg', '/icons/ayyappa-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -27,7 +27,7 @@ self.addEventListener('fetch', (e) => {
 // Reminders sent by the server through Firebase Cloud Messaging (data messages).
 self.addEventListener('push', (e) => {
   const data = e.data?.json().data ?? {};
-  e.waitUntil(self.registration.showNotification(data.title || 'നെടിയവിള ഉത്സവം', { body: data.body || '', icon: '/icons/icon-192.png', tag: data.tag }));
+  e.waitUntil(self.registration.showNotification(data.title || 'നെടിയവിള ഉത്സവം', { body: data.body || '', icon: '/icons/ayyappa-192.png', tag: data.tag }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

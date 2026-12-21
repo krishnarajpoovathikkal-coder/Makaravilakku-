@@ -27,7 +27,7 @@ const MENU = [
   ['/reports', 'റിപ്പോർട്ടുകൾ', FileText], ['/members', 'അംഗങ്ങൾ', Users], ['/activity', 'Activity History', Activity], ['/settings', 'Settings', Settings],
 ] as const;
 
-const Lamp = () => <img src="/icons/icon.svg" alt="" className="mx-auto size-16" />;
+const Lamp = () => <img src="/icons/ayyappa.svg" alt="" className="mx-auto size-16" />;
 const Center = ({ children }: { children: React.ReactNode }) => (
   <div className="flex min-h-dvh items-center justify-center bg-forest-900 p-4">
     <div className="w-full max-w-md space-y-4 rounded-3xl border-t-4 border-gold-500 bg-cream-50 p-6">
