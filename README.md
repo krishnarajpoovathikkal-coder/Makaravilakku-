@@ -25,6 +25,13 @@ npm run build && npm start
    - committee: `role` (string) = `member`, `active` (boolean) = `true`
    - admin: `role` = `admin`, `active` = `true`
 
+
+   **Recommended: one login per member.** Members can only edit or cancel what they entered themselves.
+   With the shared login this is only a check inside the app: anyone can pick another name and get round it.
+   To enforce it, create a user for each member in Authentication, and in that user's `users` document add
+   `memberId` (string) = the document ID of that person in the `members` collection (add members first, with
+   the admin account). That login is then fixed to that name, and the security rules enforce ownership.
+
    Without this an account can sign in but sees nothing. Only `admin` can manage members and settings.
    If you want the shared account to manage them too, give it `role: admin`.
 5. Project settings → Your apps → **Web app** → copy the config values into `.env` (see `.env.example`).

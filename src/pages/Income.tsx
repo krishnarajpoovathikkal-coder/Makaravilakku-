@@ -36,7 +36,7 @@ function IncomeForm({ onClose }: { onClose(): void }) {
 }
 
 export default function IncomePage() {
-  const { api, data, memberName } = useApp();
+  const { api, data, memberName, canEdit } = useApp();
   const { busy, run } = useAction();
   const [adding, setAdding] = useState(false);
   const [reverse, setReverse] = useState('');
@@ -60,7 +60,8 @@ export default function IncomePage() {
             i.type, memberName(i.receivedBy), i.reference || '—',
             i.status === 'REVERSED' ? <span key="s" className="text-red-700">റിവേഴ്സ്: {i.reverseReason}</span>
               : i.offeringId ? <span key="s" className="text-stone-500">ഓഫർ രസീത്</span>
-              : <button key="s" className="text-red-700 underline" onClick={() => setReverse(i.id)}>റിവേഴ്സ്</button>,
+              : canEdit(i) ? <button key="s" className="text-red-700 underline" onClick={() => setReverse(i.id)}>റിവേഴ്സ്</button>
+              : <span key="s" className="text-stone-500">{i.createdByName}</span>,
           ])} />}</Pager>
       ) : <Empty />}
       {adding && <IncomeForm onClose={() => setAdding(false)} />}

@@ -36,7 +36,7 @@ function UseForm({ rows, onClose }: { rows: MaterialRow[]; onClose(): void }) {
 }
 
 export default function StockPage() {
-  const { api, data, memberName } = useApp();
+  const { api, data, memberName, canEdit } = useApp();
   const { busy, run } = useAction();
   const [using, setUsing] = useState(false);
   const [cancel, setCancel] = useState('');
@@ -56,7 +56,7 @@ export default function StockPage() {
       {data.material_usage.length ? (
         <Pager items={data.material_usage}>{(p) => <Table head={['തീയതി', 'സാധനം', 'അളവ്', 'ആവശ്യം', 'അംഗം', 'രേഖപ്പെടുത്തിയത്', 'സ്ഥിതി']}
           rows={p.map((u) => [fmtDate(u.date), itemLabel(u.category, u.itemName), qty(u.quantity, u.unit), u.purpose, memberName(u.usedBy), u.createdByName,
-            u.status === 'ACTIVE' ? <button key="c" className="text-red-700 underline" onClick={() => setCancel(u.id)}>റദ്ദാക്കുക</button> : `റദ്ദാക്കി: ${u.cancelReason}`])} />}</Pager>
+            u.status !== 'ACTIVE' ? `റദ്ദാക്കി: ${u.cancelReason}` : canEdit(u) ? <button key="c" className="text-red-700 underline" onClick={() => setCancel(u.id)}>റദ്ദാക്കുക</button> : '✓'])} />}</Pager>
       ) : <Empty />}
       {using && <UseForm rows={rows} onClose={() => setUsing(false)} />}
       {cancel && <ReasonDialog title="ഉപയോഗം റദ്ദാക്കുക" note="തിരുത്താൻ: റദ്ദാക്കി ശരിയായത് വീണ്ടും ചേർക്കുക." busy={busy} onClose={() => setCancel('')}

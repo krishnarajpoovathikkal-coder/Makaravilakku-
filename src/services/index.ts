@@ -34,7 +34,11 @@ const writeStock = (tx: Tx, items: Stock, key: string, dReceived: number, dUsed:
   tx.set('settings', 'stock', { items: { ...items, [key]: next } });
 };
 
-export function createServices(store: Store, actor: () => Actor) {
+/** `override` is true only for an admin account, which may correct anyone's entry. */
+export function createServices(store: Store, actor: () => Actor, override: () => boolean = () => false) {
+  const own = (r: { createdBy: string; createdByName: string }) =>
+    need(r.createdBy === actor().id || override(), `ഇത് ${r.createdByName} ചേർത്തതാണ് – അവർക്കോ admin-നോ മാത്രമേ മാറ്റാൻ കഴിയൂ`);
+
   const created = () => {
     const a = actor();
     return { createdBy: a.id, createdByName: a.name, updatedBy: a.id, updatedByName: a.name, createdAt: store.now(), updatedAt: store.now() };
@@ -90,6 +94,7 @@ export function createServices(store: Store, actor: () => Actor) {
       return store.transaction(async (tx) => {
         const o = await tx.get('offerings', id);
         need(o && o.status !== 'CANCELLED', 'ഈ ഓഫർ തിരുത്താൻ കഴിയില്ല');
+        own(o);
         if (o.received > 0) {
           need(patch.category === o.category && patch.unit === o.unit && patch.itemName === o.itemName, 'ലഭിച്ചു തുടങ്ങിയ ഓഫറിന്റെ ഇനം മാറ്റാൻ കഴിയില്ല');
           need(patch.quantity >= o.received, `അളവ് ലഭിച്ചതിൽ (${o.received}) കുറയ്ക്കാൻ കഴിയില്ല`);
@@ -106,6 +111,7 @@ export function createServices(store: Store, actor: () => Actor) {
       return store.transaction(async (tx) => {
         const o = await tx.get('offerings', id);
         need(o && o.status !== 'CANCELLED', 'ഇതിനകം റദ്ദാക്കി');
+        own(o);
         need(o.received === 0, 'ആദ്യം രസീതുകൾ റിവേഴ്സ് ചെയ്യുക');
         tx.update('offerings', id, { status: 'CANCELLED', cancelReason: reason.trim(), ...touched() });
         log(tx, 'റദ്ദാക്കി (Record cancelled)', id, `${o.donorName}: ${reason}`);
@@ -150,6 +156,7 @@ export function createServices(store: Store, actor: () => Actor) {
       return store.transaction(async (tx) => {
         const r = (await tx.get('offering_receipts', receiptId)) as Receipt | null;
         need(r && r.status === 'ACTIVE', 'ഇതിനകം റിവേഴ്സ് ചെയ്തു');
+        own(r);
         const o = (await tx.get('offerings', r.offeringId)) as Offering | null;
         need(o, 'ഓഫർ കണ്ടെത്തിയില്ല');
         const stock = r.category === 'cash' ? null : await readStock(tx);
@@ -178,6 +185,7 @@ export function createServices(store: Store, actor: () => Actor) {
       return store.transaction(async (tx) => {
         const i = await tx.get('income', id);
         need(i && i.status === 'ACTIVE', 'ഇതിനകം റിവേഴ്സ് ചെയ്തു');
+        own(i);
         need(!i.offeringId, 'ഓഫർ തുക, ഓഫറിന്റെ രസീത് ചരിത്രത്തിൽ നിന്ന് റിവേഴ്സ് ചെയ്യുക');
         tx.update('income', id, { status: 'REVERSED', reverseReason: reason.trim(), ...touched() });
         log(tx, 'വരവ് റിവേഴ്സ് ചെയ്തു (Income reversed)', id, `${i.description} – ${inr(i.amount)}: ${reason}`);
@@ -197,6 +205,7 @@ export function createServices(store: Store, actor: () => Actor) {
           return;
         }
         need(old && old.status === 'ACTIVE', 'ഈ ചെലവ് തിരുത്താൻ കഴിയില്ല');
+        own(old);
         const changes = diff(old, data);
         if (!changes) return;
         tx.update('expenses', id, { ...data, ...touched() });
@@ -209,6 +218,7 @@ export function createServices(store: Store, actor: () => Actor) {
       return store.transaction(async (tx) => {
         const e = await tx.get('expenses', id);
         need(e && e.status === 'ACTIVE', 'ഇതിനകം റദ്ദാക്കി');
+        own(e);
         tx.update('expenses', id, { status: 'CANCELLED', cancelReason: reason.trim(), ...touched() });
         log(tx, 'ചെലവ് റദ്ദാക്കി (Expense cancelled)', id, `${e.description} – ${inr(e.amount)}: ${reason}`);
       });
@@ -232,6 +242,7 @@ export function createServices(store: Store, actor: () => Actor) {
       return store.transaction(async (tx) => {
         const u = await tx.get('material_usage', id);
         need(u && u.status === 'ACTIVE', 'ഇതിനകം റദ്ദാക്കി');
+        own(u);
         const stock = await readStock(tx);
         writeStock(tx, stock, u.stockKey, 0, -u.quantity);
         tx.update('material_usage', id, { status: 'CANCELLED', cancelReason: reason.trim(), ...touched() });

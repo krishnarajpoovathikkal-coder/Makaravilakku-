@@ -83,6 +83,23 @@ describe('offerings', () => {
   });
 });
 
+describe('ownership', () => {
+  it("stops one member changing another's entry, but lets them receive it", async () => {
+    const other = createServices(store, () => ({ id: 'm2', name: 'സുരേഷ്' }));
+    await expect(other.editOffering('b1_0', { ...donor, address: 'x' }, rice)).rejects.toThrow('രാജൻ');
+    await expect(other.cancelOffering('b1_0', 'x')).rejects.toThrow('രാജൻ');
+    await other.receive('b1_1', got(1000), 'c1');
+    await expect(api.reverseReceipt('c1', 'x')).rejects.toThrow('സുരേഷ്');
+    await other.reverseReceipt('c1', 'തെറ്റ്');
+    const e = { date: '2026-12-23', category: 'ഭക്ഷണം', description: 'സദ്യ', amount: 300, spentBy: 'm2', imageRef: '', notes: '' };
+    await api.saveExpense(e, 'e1', false);
+    await expect(other.saveExpense({ ...e, amount: 1 }, 'e1', true)).rejects.toThrow();
+    await expect(other.cancelExpense('e1', 'x')).rejects.toThrow();
+    const admin = createServices(store, () => ({ id: 'm2', name: 'സുരേഷ്' }), () => true);
+    await admin.cancelExpense('e1', 'admin correction');
+  });
+});
+
 describe('money and stock', () => {
   it('computes cash balance from income minus expenses', async () => {
     await api.receive('b1_1', got(1000), 'c1');

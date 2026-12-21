@@ -76,7 +76,7 @@ function ExpenseForm({ existing, onClose }: { existing?: Expense; onClose(): voi
 }
 
 export default function ExpensesPage() {
-  const { api, data, memberName } = useApp();
+  const { api, data, memberName, canEdit } = useApp();
   const { busy, run } = useAction();
   const [form, setForm] = useState<{ existing?: Expense } | null>(null);
   const [view, setView] = useState('');
@@ -124,7 +124,7 @@ export default function ExpensesPage() {
               <b>Audit history</b>
               <ul className="mt-1 space-y-1">{data.activity_logs.filter((l) => l.recordId === shown.id).map((l) => <li key={l.id}>{fmtDateTime(l.at)} · {l.memberName} · {l.action}<br /><span className="text-stone-500 break-words">{l.summary}</span></li>)}</ul>
             </div>
-            {shown.status === 'ACTIVE' && (
+            {shown.status === 'ACTIVE' && canEdit(shown) && (
               <div className="flex gap-2">
                 <button className="btn-primary grow" onClick={() => setForm({ existing: shown })}>തിരുത്തുക</button>
                 <button className="btn-outline text-red-700" onClick={() => setCancel(shown.id)}>റദ്ദാക്കുക</button>

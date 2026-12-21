@@ -5,7 +5,7 @@ import { DEMO } from '../config/env';
 import { Card, Field, Page } from '../components/ui';
 
 export default function Settings() {
-  const { api, settings, account, selectMember, member, loading } = useApp();
+  const { api, settings, account, selectMember, member, locked, loading } = useApp();
   const { busy, run } = useAction();
   const [form, setForm] = useState<{ festivalName: string; deadline: string; reminders: string; units: string } | null>(null);
   const f = form ?? { festivalName: settings.festivalName, deadline: settings.deadline, reminders: settings.reminderDates.join(', '), units: settings.otherUnits.join(', ') };
@@ -31,7 +31,7 @@ export default function Settings() {
       <Card title="ഈ ഫോൺ">
         <p className="mb-2 text-sm">ഇപ്പോൾ: <b>{member?.name}</b> · {account?.email}</p>
         <div className="flex flex-wrap gap-2">
-          <button className="btn-outline" onClick={() => selectMember('')}>അംഗത്തെ മാറ്റുക</button>
+          {!locked && <button className="btn-outline" onClick={() => selectMember('')}>അംഗത്തെ മാറ്റുക</button>}
           <button className="btn-outline" onClick={() => { selectMember(''); void backend!.logout(); }}>Logout</button>
           {DEMO && <button className="btn-outline text-red-700" onClick={() => { localStorage.removeItem('nediyavila-demo'); location.reload(); }}>Demo data reset</button>}
         </div>

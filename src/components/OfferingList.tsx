@@ -43,7 +43,7 @@ function ReceiveForm({ o, onClose }: { o: Offering; onClose(): void }) {
 }
 
 function Details({ o, onClose }: { o: Offering; onClose(): void }) {
-  const { api, data, memberName } = useApp();
+  const { api, data, memberName, canEdit } = useApp();
   const { busy, run } = useAction();
   const [reverse, setReverse] = useState('');
   const receipts = data.offering_receipts.filter((r) => r.offeringId === o.id);
@@ -61,7 +61,7 @@ function Details({ o, onClose }: { o: Offering; onClose(): void }) {
             {r.notes && <div>{r.notes}</div>}
             {r.status === 'REVERSED'
               ? <div className="text-red-700">റിവേഴ്സ് ചെയ്തു ({r.updatedByName}): {r.reverseReason}</div>
-              : <button className="mt-1 text-red-700 underline" onClick={() => setReverse(r.id)}>തെറ്റാണോ? റിവേഴ്സ് ചെയ്യുക</button>}
+              : canEdit(r) && <button className="mt-1 text-red-700 underline" onClick={() => setReverse(r.id)}>തെറ്റാണോ? റിവേഴ്സ് ചെയ്യുക</button>}
           </div>
         ))}
       </div>
@@ -74,7 +74,7 @@ function Details({ o, onClose }: { o: Offering; onClose(): void }) {
 }
 
 export function OfferingCard({ o }: { o: Offering }) {
-  const { api, data, memberName, today, settings } = useApp();
+  const { api, data, memberName, today, settings, canEdit } = useApp();
   const { busy, run } = useAction();
   const [dialog, setDialog] = useState<'' | 'receive' | 'history' | 'cancel'>('');
   const open = o.status === 'PENDING' || o.status === 'PARTIAL';
@@ -93,15 +93,15 @@ export function OfferingCard({ o }: { o: Offering }) {
         <span className="font-bold text-forest-800">{itemLabel(o.category, o.itemName)} – {qty(o.quantity, o.unit)}</span>
         {o.status === 'PARTIAL' && <span className="text-sm">ലഭിച്ചു {qty(o.received, o.unit)} · <b>ബാക്കി {qty(pendingQty(o), o.unit)}</b></span>}
       </div>
-      <p className="text-xs text-stone-500">ചുമതല: {memberName(o.memberId)} · പ്രതീക്ഷിക്കുന്നത്: {fmtDate(o.expectedDate)}
+      <p className="text-xs text-stone-500">ചേർത്തത്: {o.createdByName} · ചുമതല: {memberName(o.memberId)} · പ്രതീക്ഷിക്കുന്നത്: {fmtDate(o.expectedDate)}
         {isOverdue(o, today, settings.deadline) && <span className="ml-1 font-bold text-red-700">· വൈകി (Overdue)</span>}</p>
       {o.notes && <p className="text-sm">{o.notes}</p>}
       {duplicate && <p className="text-xs text-amber-700">⚠ സമാനമായ മറ്റൊരു ഓഫർ ഉണ്ട് (same donor, item, quantity)</p>}
       <div className="flex flex-wrap gap-2 pt-1">
         {open && <button className="btn-primary grow" onClick={() => setDialog('receive')}><CheckCircle2 size={18} /> ലഭിച്ചു – MARK AS RECEIVED</button>}
         <button className="btn-outline" onClick={() => setDialog('history')}><History size={16} /> ചരിത്രം</button>
-        {o.status !== 'CANCELLED' && <Link className="btn-outline" to={`/edit/${o.id}`}><Pencil size={16} /> തിരുത്തുക</Link>}
-        {o.status === 'PENDING' && <button className="btn-outline text-red-700" onClick={() => setDialog('cancel')}><XCircle size={16} /> റദ്ദാക്കുക</button>}
+        {o.status !== 'CANCELLED' && canEdit(o) && <Link className="btn-outline" to={`/edit/${o.id}`}><Pencil size={16} /> തിരുത്തുക</Link>}
+        {o.status === 'PENDING' && canEdit(o) && <button className="btn-outline text-red-700" onClick={() => setDialog('cancel')}><XCircle size={16} /> റദ്ദാക്കുക</button>}
       </div>
       {dialog === 'receive' && <ReceiveForm o={o} onClose={() => setDialog('')} />}
       {dialog === 'history' && <Details o={o} onClose={() => setDialog('')} />}

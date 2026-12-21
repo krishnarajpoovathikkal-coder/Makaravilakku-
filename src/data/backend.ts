@@ -9,7 +9,7 @@ import { createFirestoreStore } from './firestoreStore';
 import { createLocalStore } from './localStore';
 import { randomId, type Store } from './store';
 
-export interface Account { uid: string; email: string; admin: boolean; allowed: boolean }
+export interface Account { uid: string; email: string; admin: boolean; allowed: boolean; memberId?: string }
 
 export interface Backend {
   store: Store;
@@ -51,7 +51,7 @@ function firebaseBackend(): Backend {
         if (!u) return cb(null);
         // Only accounts with a users/{uid} document (created by hand in the console) may use the data.
         const snap = await getDoc(doc(db, 'users', u.uid)).catch(() => null);
-        cb({ uid: u.uid, email: u.email ?? '', admin: snap?.data()?.role === 'admin', allowed: !!snap?.exists() && snap.data().active !== false });
+        cb({ uid: u.uid, email: u.email ?? '', admin: snap?.data()?.role === 'admin', allowed: !!snap?.exists() && snap.data().active !== false, memberId: snap?.data()?.memberId });
       }),
     async login(email, password) { await signInWithEmailAndPassword(auth, email.trim(), password); },
     logout: () => signOut(auth),

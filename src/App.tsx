@@ -65,7 +65,7 @@ function Login() {
 }
 
 function MemberPicker() {
-  const { activeMembers, selectMember, account, loading, error } = useApp();
+  const { activeMembers, selectMember, account, locked, loading, error } = useApp();
   const { busy, run } = useAction();
   const [name, setName] = useState('');
   // Very first run: an admin adds the first member before any member can be selected.
@@ -78,7 +78,7 @@ function MemberPicker() {
     <Center>
       <p className="text-center">നിങ്ങളുടെ പേര് തിരഞ്ഞെടുക്കുക</p>
       {error && <p className="text-center text-sm text-red-700">{error}</p>}
-      {loading ? <p className="text-center">ലോഡ് ചെയ്യുന്നു…</p> : activeMembers.length ? (
+      {loading ? <p className="text-center">ലോഡ് ചെയ്യുന്നു…</p> : locked ? <p className="text-center text-sm text-red-700">ഈ login-ലെ അംഗം ലഭ്യമല്ല. Admin-നെ അറിയിക്കുക.</p> : activeMembers.length ? (
         <div className="grid grid-cols-2 gap-2">{activeMembers.map((m) => <button key={m.id} className="btn-outline" onClick={() => selectMember(m.id)}>{m.name}</button>)}</div>
       ) : account?.admin ? (
         <form onSubmit={first} className="space-y-2">
@@ -93,7 +93,7 @@ function MemberPicker() {
 }
 
 function Shell() {
-  const { member, selectMember, settings, data, today, online, error, loading } = useApp();
+  const { member, selectMember, locked, settings, data, today, online, error, loading } = useApp();
   const [menu, setMenu] = useState(false);
   const [q, setQ] = useState('');
   const navigate = useNavigate();
@@ -128,7 +128,7 @@ function Shell() {
           <NavLink to="/notifications" className="relative p-2" aria-label={`അറിയിപ്പുകൾ ${alerts}`}>
             <Bell />{alerts > 0 && <span className="absolute -top-0.5 -right-0.5 rounded-full bg-red-600 px-1.5 text-xs font-bold">{alerts}</span>}
           </NavLink>
-          <button className="max-w-32 truncate rounded-full border border-gold-500 px-3 py-1 text-sm" onClick={() => selectMember('')} title="അംഗത്തെ മാറ്റുക">👤 {member!.name}</button>
+          <button className="max-w-32 truncate rounded-full border border-gold-500 px-3 py-1 text-sm" disabled={locked} onClick={() => selectMember('')} title={locked ? member!.name : 'അംഗത്തെ മാറ്റുക'}>👤 {member!.name}</button>
         </div>
         {searchBox('mt-2 lg:hidden')}
       </header>

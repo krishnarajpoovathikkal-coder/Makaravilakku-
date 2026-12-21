@@ -14,6 +14,9 @@ interface AppState {
   account: Account | null | undefined;
   member: Member | null;
   selectMember(id: string): void;
+  /** True when this account belongs to one member, so the name cannot be changed. */
+  locked: boolean;
+  canEdit(record: { createdBy: string }): boolean;
   data: Data;
   loading: boolean;
   error: string;
@@ -77,17 +80,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     activity_logs: [...data.activity_logs].sort((a, b) => b.at - a.at),
   }), [data]);
 
-  const member = sorted.members.find((m) => m.id === memberId && m.active) ?? null;
+  const ownId = account?.memberId ?? '';
+  const member = sorted.members.find((m) => m.id === (ownId || memberId) && m.active) ?? null;
+  const override = !!account?.admin && !DEMO;
   const api = useMemo(
     () => createServices(backend!.store, () => {
       if (!member) throw new Error('ആദ്യം നിങ്ങളുടെ പേര് തിരഞ്ഞെടുക്കുക');
       return { id: member.id, name: member.name };
-    }),
-    [member?.id, member?.name],
+    }, () => override),
+    [member?.id, member?.name, override],
   );
 
   const value: AppState = {
-    account, member, data: sorted, error, online, today: day, api,
+    account, member, locked: !!ownId, canEdit: (r) => override || r.createdBy === member?.id, data: sorted, error, online, today: day, api,
     loading: !!account?.allowed && loaded.size < DATA.length,
     settings: { ...DEFAULT_SETTINGS, ...sorted.settings.find((s) => s.id === 'app') },
     activeMembers: sorted.members.filter((m) => m.active),

@@ -12,8 +12,17 @@ service cloud.firestore {
     }
     function admin() { return committee() && profile().get('role', 'member') == 'admin'; }
 
+    // An account with a memberId belongs to one person: it can only write under that name,
+    // and only change its own entries. A shared account has no memberId, so the app's
+    // own check is all that applies to it.
+    function ownId() { return profile().get('memberId', ''); }
+    function asSelf() { return ownId() == '' || request.resource.data.updatedBy == ownId(); }
+    function mine() { return ownId() == '' || resource.data.createdBy == ownId() || admin(); }
+
     function newRecord() {
-      return request.resource.data.createdAt == request.time
+      return (ownId() == '' || request.resource.data.createdBy == ownId())
+        && asSelf()
+        && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
         && request.resource.data.createdBy is string
         && request.resource.data.createdBy.size() > 0;
@@ -21,6 +30,7 @@ service cloud.firestore {
     function changedOnly(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
     function reversal(newStatus) {
       return resource.data.status == 'ACTIVE'
+        && mine() && asSelf()
         && request.resource.data.status == newStatus
         && changedOnly(['status', 'reverseReason', 'cancelReason', 'updatedBy', 'updatedByName', 'updatedAt'])
         && request.resource.data.updatedAt == request.time;
@@ -55,7 +65,10 @@ service cloud.firestore {
         && positive(request.resource.data.quantity)
         && request.resource.data.donorName is string && request.resource.data.donorName.size() > 0
         && request.resource.data.category in ['rice', 'oil', 'cash', 'coconut', 'other'];
-      allow update: if committee()
+      allow update: if committee() && asSelf()
+        // anyone may record a receipt; only the author (or admin) may change the pledge itself
+        && (mine() || (request.resource.data.status != 'CANCELLED'
+          && changedOnly(['received', 'status', 'updatedBy', 'updatedByName', 'updatedAt'])))
         && request.resource.data.updatedAt == request.time
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.createdBy == resource.data.createdBy
@@ -95,7 +108,7 @@ service cloud.firestore {
       allow read: if committee();
       allow create: if committee() && newRecord()
         && request.resource.data.status == 'ACTIVE' && positive(request.resource.data.amount);
-      allow update: if committee() && resource.data.status == 'ACTIVE'
+      allow update: if committee() && mine() && asSelf() && resource.data.status == 'ACTIVE'
         && request.resource.data.updatedAt == request.time
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.createdBy == resource.data.createdBy
@@ -114,6 +127,7 @@ service cloud.firestore {
     match /activity_logs/{id} {
       allow read: if committee();
       allow create: if committee() && request.resource.data.at == request.time
+        && (ownId() == '' || request.resource.data.memberId == ownId())
         && request.resource.data.memberId is string && request.resource.data.action is string;
     }
 
