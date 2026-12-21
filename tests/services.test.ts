@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createLocalStore } from '../src/data/localStore';
 import { createServices, type DonorInput } from '../src/services';
 import type { CollectionName, Collections } from '../src/types';
-import { cashSummary, deadlineInfo, filterOfferings, findDuplicates, materials, memberRows, offeringSummary } from '../src/domain/calc';
+import { cashSummary, deadlineInfo, filterOfferings, findDuplicates, goodsValue, materials, memberRows, offeringSummary } from '../src/domain/calc';
 
 const mem = () => {
   const m = new Map<string, string>();
@@ -101,6 +101,15 @@ describe('ownership', () => {
 });
 
 describe('money and stock', () => {
+  it('values received rice and oil without adding it to cash', async () => {
+    await api.addOfferings(donor, [{ category: 'oil', itemName: '', unit: '', quantity: 2 }], 'o');
+    await api.receive('b1_0', got(50), 'r1');
+    await api.receive('o_0', got(1), 'r2');
+    const g = goodsValue(await rows('offerings'), await rows('offering_receipts'), { ricePrice: 2500, oilPrice: 2400 });
+    expect([g.value, g.pendingValue, g.rows[1].unit]).toEqual([4900, 2400, 'പാട്ട']);
+    expect(cashSummary(await rows('offerings'), await rows('income'), []).balance).toBe(0);
+  });
+
   it('computes cash balance from income minus expenses', async () => {
     await api.receive('b1_1', got(1000), 'c1');
     await api.addIncome({ date: '2026-12-22', type: 'x', description: 'ഭണ്ഡാരം', amount: 500, receivedBy: 'm1', donorName: '', reference: '', notes: '' }, 'i1');

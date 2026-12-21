@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Plus } from 'lucide-react';
 import { useApp } from '../context/app';
-import { cashSummary, deadlineInfo, materials, memberRows, offeringSummary } from '../domain/calc';
+import { cashSummary, deadlineInfo, goodsValue, materials, memberRows, offeringSummary } from '../domain/calc';
 import { fmtDate, inr, num } from '../domain/format';
 import { Card, Page, Progress, Stat, Table } from '../components/ui';
 
@@ -28,6 +28,7 @@ export default function Dashboard() {
   const { data, settings, today } = useApp();
   const o = offeringSummary(data.offerings);
   const c = cashSummary(data.offerings, data.income, data.expenses);
+  const g = goodsValue(data.offerings, data.offering_receipts, settings);
   const m = materials(data.offerings, data.offering_receipts, data.material_usage);
   const members = memberRows(data.members, data.offerings, data.offering_receipts, today, settings.deadline);
   const d = deadlineInfo(data.offerings, today, settings.deadline, settings.reminderDates);
@@ -62,6 +63,13 @@ export default function Dashboard() {
         <Stat label="മറ്റ് വരവ്" value={inr(c.otherIncome)} />
         <Stat label="ആകെ ചെലവ്" value={inr(c.expenses)} tone="text-red-800" />
         <Stat label="കൈയിൽ ബാക്കി (Balance)" value={inr(c.balance)} tone={c.balance < 0 ? 'text-red-700' : 'text-emerald-700'} />
+      </div>
+
+      <h2 className="font-bold text-forest-800">സാധന വരവ് – തുകയായി</h2>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {g.rows.map((r) => <Stat key={r.category} label={r.label} value={inr(r.value)} sub={r.rate ? `${num(r.quantity)} ${r.unit} · ${inr(r.rate)}/${r.rateLabel}` : 'വില ചേർത്തിട്ടില്ല (Settings)'} />)}
+        <Stat label="ആകെ വരവ് (പണം + സാധനം)" value={inr(c.totalIncome + g.value)} tone="text-emerald-700" />
+        <Stat label="കിട്ടാനുള്ള സാധന മൂല്യം" value={inr(g.pendingValue)} tone="text-amber-700" />
       </div>
 
       <Card title="സാധനങ്ങൾ – ലഭിച്ചത് / വാഗ്ദാനം">

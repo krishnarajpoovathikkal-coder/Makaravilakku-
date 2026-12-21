@@ -105,6 +105,9 @@ export interface AppSettings {
   deadline: string;
   reminderDates: string[];
   otherUnits: string[];
+  /** Price of one 50 kg measure of rice, and of one tin (പാട്ട) of oil. 0 = not set. */
+  ricePrice: number;
+  oilPrice: number;
 }
 
 export interface Collections {

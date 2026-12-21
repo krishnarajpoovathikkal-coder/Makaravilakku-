@@ -1,10 +1,13 @@
 import type { AppSettings, Category, OfferingStatus } from '../types';
 
+/** One standard rice offering, and the measure its price is quoted for. */
+export const RICE_MEASURE_KG = 50;
+
 export const APP_NAME = 'നെടിയവിള അമ്പലം – മകരവിളക്ക് ഉത്സവം 2027';
 
 export const CATEGORIES: Record<Category, { label: string; unit: string }> = {
   rice: { label: 'അരി (Rice)', unit: 'kg' },
-  oil: { label: 'എണ്ണ (Oil)', unit: 'litre' },
+  oil: { label: 'എണ്ണ (Oil)', unit: 'പാട്ട' },
   cash: { label: 'പൈസ (Cash)', unit: 'INR' },
   coconut: { label: 'നാളികേരം (Coconut)', unit: 'എണ്ണം' },
   other: { label: 'മറ്റ് സാധനങ്ങൾ (Other)', unit: '' },
@@ -29,5 +32,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   festivalName: APP_NAME,
   deadline: '2027-01-14',
   reminderDates: ['2027-01-07', '2027-01-10', '2027-01-12', '2027-01-13', '2027-01-14'],
+  ricePrice: 0,
+  oilPrice: 0,
   otherUnits: ['എണ്ണം', 'kg', 'litre', 'packet', 'ചാക്ക്', 'കെട്ട്', 'മീറ്റർ'],
 };

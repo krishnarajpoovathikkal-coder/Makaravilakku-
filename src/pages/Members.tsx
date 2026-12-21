@@ -7,7 +7,7 @@ import { Card, Page, Table } from '../components/ui';
 
 const COLUMNS: [keyof MemberRow, string][] = [
   ['name', 'അംഗം'], ['registered', 'ചേർത്തത്'], ['donors', 'ദാതാക്കൾ'], ['total', 'ഓഫറുകൾ'], ['received', 'ലഭിച്ചു'], ['partial', 'ഭാഗികം'],
-  ['pending', 'ബാക്കി'], ['cash', 'പണം'], ['rice', 'അരി kg'], ['oil', 'എണ്ണ L'], ['coconut', 'നാളികേരം'],
+  ['pending', 'ബാക്കി'], ['cash', 'പണം'], ['rice', 'അരി kg'], ['oil', 'എണ്ണ പാട്ട'], ['coconut', 'നാളികേരം'],
 ];
 
 export function MemberReport() {

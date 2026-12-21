@@ -3,7 +3,7 @@ import { randomId, type Store, type Tx } from './store';
 
 type DB = Record<string, Record<string, Record<string, unknown>>>;
 
-export function createLocalStore(storage: Pick<Storage, 'getItem' | 'setItem'>, key = 'nediyavila-demo'): Store {
+export function createLocalStore(storage: Pick<Storage, 'getItem' | 'setItem'>, key = 'nediyavila-demo-2'): Store {
   const load = (): DB => JSON.parse(storage.getItem(key) || '{}');
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach((l) => l());

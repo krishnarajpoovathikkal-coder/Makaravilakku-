@@ -1,5 +1,6 @@
 /** Sample records. Loaded only when the app is built with VITE_DEMO_MODE=true. */
 import { createServices } from '../services';
+import { DEFAULT_SETTINGS } from '../domain/constants';
 import type { Store } from './store';
 
 export async function seedDemo(store: Store) {
@@ -11,8 +12,9 @@ export async function seedDemo(store: Store) {
   const d = (donorName: string, address: string, memberId: string, expectedDate = '2027-01-10') =>
     ({ donorName, address, memberId, expectedDate, mobile: '', pledgeDate: '2026-12-15', notes: '' });
   const item = (category: 'rice' | 'oil' | 'cash' | 'coconut' | 'other', quantity: number, unit: string, itemName = '') => ({ category, quantity, unit, itemName });
+  await api.saveSettings({ ...DEFAULT_SETTINGS, ricePrice: 2500, oilPrice: 2400 });
   await api.addOfferings(d('രാമൻ', 'നെടിയവിള', 'm1'), [item('rice', 25, 'kg'), item('cash', 1000, 'INR')], 'demo1');
-  await api.addOfferings(d('ലക്ഷ്മി', 'കിഴക്കേ വീട്', 'm2', '2026-12-19'), [item('oil', 10, 'litre'), item('coconut', 51, 'എണ്ണം')], 'demo2');
+  await api.addOfferings(d('ലക്ഷ്മി', 'കിഴക്കേ വീട്', 'm2', '2026-12-19'), [item('oil', 2, 'പാട്ട'), item('coconut', 51, 'എണ്ണം')], 'demo2');
   await api.addOfferings(d('കൃഷ്ണൻ നായർ', 'തെക്കേതിൽ', 'm3'), [item('rice', 50, 'kg'), item('other', 5, 'kg', 'ശർക്കര')], 'demo3');
   await api.addOfferings(d('സരസ്വതി', 'പടിഞ്ഞാറ്റേതിൽ', 'm5'), [item('cash', 5001, 'INR')], 'demo4');
   const r = (quantity: number, receivedBy: string) => ({ quantity, date: '2026-12-20', receivedBy, notes: '' });

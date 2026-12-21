@@ -9,7 +9,9 @@ import { randomId } from '../data/store';
 import { Card, Empty, Field, Page } from '../components/ui';
 import type { Category, Offering } from '../types';
 
-const blankItem = () => ({ category: 'rice' as Category, itemName: '', unit: '', quantity: '' });
+/** Usual size of one offering: 50 kg of rice, one tin of oil. */
+const usual = (c: Category) => (c === 'rice' ? '50' : c === 'oil' ? '1' : '');
+const blankItem = () => ({ category: 'rice' as Category, itemName: '', unit: '', quantity: usual('rice') });
 
 export default function OfferFormPage() {
   const { id } = useParams();
@@ -86,7 +88,7 @@ function Form({ existing }: { existing?: Offering }) {
           <Card key={i} title={`ഓഫർ ${i + 1}`}>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="ഇനം (Category) *">
-                <select className="input" value={it.category} onChange={(e) => setItem(i, { category: e.target.value as Category })}>
+                <select className="input" value={it.category} onChange={(e) => setItem(i, { category: e.target.value as Category, ...(existing ? {} : { quantity: usual(e.target.value as Category) }) })}>
                   {Object.entries(CATEGORIES).map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}
                 </select>
               </Field>

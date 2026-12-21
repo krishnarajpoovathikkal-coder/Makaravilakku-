@@ -1,6 +1,6 @@
 /** Pure calculations: every total on screen and in reports comes from here, derived from records. */
 import type { Category, Expense, Income, Member, Offering, Receipt, Usage } from '../types';
-import { CATEGORIES } from './constants';
+import { CATEGORIES, RICE_MEASURE_KG } from './constants';
 import { daysBetween, round } from './format';
 
 export const sum = <T>(list: T[], f: (x: T) => number) => round(list.reduce((a, x) => a + f(x), 0));
@@ -47,6 +47,26 @@ export function cashSummary(offerings: Offering[], income: Income[], expenses: E
   };
 }
 
+/**
+ * Money value of rice and oil at the prices in Settings. It is shown with income but is
+ * not cash, so it never enters the cash balance.
+ */
+export function goodsValue(offerings: Offering[], receipts: Receipt[], prices: { ricePrice: number; oilPrice: number }, from = '', to = '') {
+  const rows = (['rice', 'oil'] as const).map((category) => {
+    const rate = (category === 'rice' ? prices.ricePrice : prices.oilPrice) || 0;
+    const per = category === 'rice' ? RICE_MEASURE_KG : 1;
+    const quantity = sum(receipts.filter((r) => r.status === 'ACTIVE' && r.category === category && (!from || r.date >= from) && (!to || r.date <= to)), (r) => r.quantity);
+    const pending = sum(live(offerings).filter((o) => o.category === category), pendingQty);
+    const money = (q: number) => Math.round((q / per) * rate * 100) / 100;
+    return {
+      category, label: CATEGORIES[category].label, unit: CATEGORIES[category].unit, rate,
+      rateLabel: category === 'rice' ? `${RICE_MEASURE_KG} kg` : CATEGORIES.oil.unit,
+      quantity, value: money(quantity), pending, pendingValue: money(pending),
+    };
+  });
+  return { rows, value: sum(rows, (r) => r.value), pendingValue: sum(rows, (r) => r.pendingValue), missing: rows.some((r) => !r.rate) };
+}
+
 export interface MaterialRow {
   key: string; category: Category; itemName: string; unit: string; label: string;
   pledged: number; received: number; pending: number; used: number; balance: number;
@@ -63,7 +83,7 @@ export function materials(offerings: Offering[], receipts: Receipt[], usage: Usa
     }
     return r;
   };
-  row('rice', '', 'kg'); row('oil', '', 'litre'); row('coconut', '', CATEGORIES.coconut.unit);
+  row('rice', '', 'kg'); row('oil', '', CATEGORIES.oil.unit); row('coconut', '', CATEGORIES.coconut.unit);
   for (const o of live(offerings)) {
     if (o.category === 'cash') continue;
     const r = row(o.category, o.itemName, o.unit);

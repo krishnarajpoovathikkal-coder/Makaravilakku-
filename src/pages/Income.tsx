@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Plus } from 'lucide-react';
 import { useAction, useApp } from '../context/app';
-import { sum } from '../domain/calc';
+import { goodsValue, sum } from '../domain/calc';
 import { INCOME_TYPES } from '../domain/constants';
-import { fmtDate, inr } from '../domain/format';
+import { fmtDate, inr, num } from '../domain/format';
 import { randomId } from '../data/store';
 import { Empty, Field, Modal, Page, Pager, ReasonDialog, Stat, Table } from '../components/ui';
 
@@ -36,16 +36,24 @@ function IncomeForm({ onClose }: { onClose(): void }) {
 }
 
 export default function IncomePage() {
-  const { api, data, memberName, canEdit } = useApp();
+  const { api, data, memberName, canEdit, settings } = useApp();
   const { busy, run } = useAction();
   const [adding, setAdding] = useState(false);
   const [reverse, setReverse] = useState('');
   const [f, setF] = useState({ q: '', from: '', to: '' });
   const list = data.income.filter((i) => (!f.from || i.date >= f.from) && (!f.to || i.date <= f.to) &&
     [i.description, i.donorName, i.type, i.reference, memberName(i.receivedBy)].join(' ').toLowerCase().includes(f.q.toLowerCase()));
+  const goods = goodsValue(data.offerings, data.offering_receipts, settings, f.from, f.to);
+  const cashTotal = sum(list.filter((i) => i.status === 'ACTIVE'), (i) => i.amount);
   return (
     <Page title="വരവ് (Income)" actions={<button className="btn-primary" onClick={() => setAdding(true)}><Plus size={16} /> വരവ് ചേർക്കുക</button>}>
-      <Stat label="ആകെ (filter അനുസരിച്ച്)" value={inr(sum(list.filter((i) => i.status === 'ACTIVE'), (i) => i.amount))} />
+      <div className="grid grid-cols-2 gap-3">
+        <Stat label="പണം വരവ്" value={inr(cashTotal)} />
+        <Stat label="സാധന വരവ് (തുകയായി)" value={inr(goods.value)} />
+      </div>
+      <Table head={['സാധനം', 'ലഭിച്ചത്', 'വില', 'തുക']}
+        rows={goods.rows.map((r) => [r.label, `${num(r.quantity)} ${r.unit}`, r.rate ? `${inr(r.rate)} / ${r.rateLabel}` : 'ചേർത്തിട്ടില്ല', <b key="v">{inr(r.value)}</b>])} />
+      <p className="text-xs text-stone-500">സാധന തുക ഇന്നത്തെ Settings വിലയിൽ കണക്കാക്കിയതാണ്; കൈയിലുള്ള പണത്തിൽ ചേർക്കില്ല. തീയതി filter ഇതിനും ബാധകം.</p>
       <div className="card grid grid-cols-2 gap-2 sm:grid-cols-4">
         <input className="input col-span-2" placeholder="🔍 തിരയുക" aria-label="തിരയുക" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
         <input type="date" aria-label="മുതൽ" className="input" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} />

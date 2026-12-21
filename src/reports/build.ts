@@ -1,6 +1,6 @@
 /** Report definitions shared by the PDF and Excel exporters. */
 import type { AppSettings, Expense, Income, Member, Offering, Receipt, Usage } from '../types';
-import { cashSummary, isOpen, itemLabel, live, materials, memberRows, offeringSummary, pendingQty, sum } from '../domain/calc';
+import { cashSummary, goodsValue, isOpen, itemLabel, live, materials, memberRows, offeringSummary, pendingQty, sum } from '../domain/calc';
 import { fmtDate, today } from '../domain/format';
 
 export type Cell = string | number;
@@ -47,6 +47,13 @@ export function buildReport(kind: ReportKind, data: ReportData, settings: AppSet
       totals: ['', '', 'ആകെ വരവ്', '', '', '', sum(list, (i) => i.amount)],
     };
   };
+  const goods = goodsValue(data.offerings, data.offering_receipts, settings);
+  const goodsSection = (): Section => ({
+    heading: 'സാധന വരവ് – തുകയായി',
+    columns: ['സാധനം', 'ലഭിച്ചത്', 'യൂണിറ്റ്', 'വില (₹)', 'വിലയുടെ അളവ്', 'തുക (₹)'],
+    rows: goods.rows.map((r) => [r.label, r.quantity, r.unit, r.rate, r.rateLabel, r.value]),
+    totals: ['ആകെ', '', '', '', '', goods.value],
+  });
   const expense = (): Section => {
     const list = byDate(data.expenses.filter((e) => e.status === 'ACTIVE'));
     return {
@@ -61,7 +68,7 @@ export function buildReport(kind: ReportKind, data: ReportData, settings: AppSet
     const keys = ['registered', 'total', 'received', 'partial', 'pending', 'cash', 'rice', 'oil', 'coconut'] as const;
     return {
       heading: 'അംഗം തിരിച്ചുള്ള ശേഖരണം',
-      columns: ['അംഗം', 'ചേർത്തത്', 'ചുമതല', 'ലഭിച്ചു', 'ഭാഗികം', 'ബാക്കി', 'പണം ₹', 'അരി kg', 'എണ്ണ L', 'നാളികേരം'],
+      columns: ['അംഗം', 'ചേർത്തത്', 'ചുമതല', 'ലഭിച്ചു', 'ഭാഗികം', 'ബാക്കി', 'പണം ₹', 'അരി kg', 'എണ്ണ പാട്ട', 'നാളികേരം'],
       rows: rows.map((r) => [r.name, ...keys.map((k) => r[k])]),
       totals: ['ആകെ', ...keys.map((k) => sum(rows, (r) => r[k]))],
     };
@@ -80,7 +87,7 @@ export function buildReport(kind: ReportKind, data: ReportData, settings: AppSet
         offers('പൂർണ്ണമായും ബാക്കി', data.offerings.filter((o) => o.status === 'PENDING')),
         offers('ഭാഗികമായി ലഭിച്ചവ', live(data.offerings).filter((o) => isOpen(o) && o.status === 'PARTIAL')),
       ];
-      case 'income': return [income()];
+      case 'income': return [income(), goodsSection()];
       case 'expense': return [expense()];
       case 'member': return [member()];
       case 'material': return [material()];
@@ -91,9 +98,9 @@ export function buildReport(kind: ReportKind, data: ReportData, settings: AppSet
           {
             heading: 'ചുരുക്കം (Summary)', columns: ['ഇനം', 'തുക / എണ്ണം'],
             rows: [['ഓഫർ വഴി ലഭിച്ച പണം (₹)', c.received], ['മറ്റ് വരവ് (₹)', c.otherIncome], ['ആകെ വരവ് (₹)', c.totalIncome], ['ആകെ ചെലവ് (₹)', c.expenses],
-              ['ബാക്കി തുക (₹)', c.balance], ['കിട്ടാനുള്ള ഓഫർ പണം (₹)', c.pending], ['ആകെ ഓഫറുകൾ', o.total], ['ലഭിച്ചത്', o.received], ['ഭാഗികം', o.partial], ['ബാക്കി', o.pending]],
+              ['ബാക്കി തുക (₹)', c.balance], ['സാധന വരവ് തുകയായി (₹)', goods.value], ['ആകെ വരവ്: പണം + സാധനം (₹)', c.totalIncome + goods.value], ['കിട്ടാനുള്ള ഓഫർ പണം (₹)', c.pending], ['ആകെ ഓഫറുകൾ', o.total], ['ലഭിച്ചത്', o.received], ['ഭാഗികം', o.partial], ['ബാക്കി', o.pending]],
           },
-          income(), expense(), material(), member(),
+          income(), goodsSection(), expense(), material(), member(),
         ];
       }
     }

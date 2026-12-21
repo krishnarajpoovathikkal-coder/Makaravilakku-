@@ -263,9 +263,10 @@ export function createServices(store: Store, actor: () => Actor, override: () =>
     async saveSettings(s: AppSettings) {
       need(s.festivalName.trim(), 'ഉത്സവത്തിന്റെ പേര് നൽകുക');
       isDate(s.deadline); s.reminderDates.forEach(isDate);
+      need([s.ricePrice, s.oilPrice].every((n) => Number.isFinite(n) && n >= 0 && n <= 1e7), 'വില ശരിയല്ല');
       return store.transaction(async (tx) => {
         tx.set('settings', 'app', s);
-        log(tx, 'ക്രമീകരണം മാറ്റി (Settings changed)', 'app', `Deadline ${s.deadline}`);
+        log(tx, 'ക്രമീകരണം മാറ്റി (Settings changed)', 'app', `Deadline ${s.deadline}, അരി ${inr(s.ricePrice)}/50 kg, എണ്ണ ${inr(s.oilPrice)}/പാട്ട`);
       });
     },
   };

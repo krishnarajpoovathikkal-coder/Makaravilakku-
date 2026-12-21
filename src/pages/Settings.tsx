@@ -7,13 +7,13 @@ import { Card, Field, Page } from '../components/ui';
 export default function Settings() {
   const { api, settings, account, selectMember, member, locked, loading } = useApp();
   const { busy, run } = useAction();
-  const [form, setForm] = useState<{ festivalName: string; deadline: string; reminders: string; units: string } | null>(null);
-  const f = form ?? { festivalName: settings.festivalName, deadline: settings.deadline, reminders: settings.reminderDates.join(', '), units: settings.otherUnits.join(', ') };
+  const [form, setForm] = useState<{ festivalName: string; deadline: string; reminders: string; units: string; rice: string; oil: string } | null>(null);
+  const f = form ?? { festivalName: settings.festivalName, deadline: settings.deadline, reminders: settings.reminderDates.join(', '), units: settings.otherUnits.join(', '), rice: String(settings.ricePrice || ''), oil: String(settings.oilPrice || '') };
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setForm({ ...f, [k]: e.target.value });
   const split = (s: string) => s.split(',').map((x) => x.trim()).filter(Boolean);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    run(() => api.saveSettings({ id: 'app', festivalName: f.festivalName, deadline: f.deadline, reminderDates: split(f.reminders), otherUnits: split(f.units) }), 'സേവ് ചെയ്തു ✓', () => setForm(null));
+    run(() => api.saveSettings({ id: 'app', festivalName: f.festivalName, deadline: f.deadline, reminderDates: split(f.reminders), otherUnits: split(f.units), ricePrice: Number(f.rice) || 0, oilPrice: Number(f.oil) || 0 }), 'സേവ് ചെയ്തു ✓', () => setForm(null));
   };
   return (
     <Page title="Settings">
@@ -21,6 +21,8 @@ export default function Settings() {
         {account?.admin ? (
           <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
             <Field label="ഉത്സവത്തിന്റെ പേര്" wide><input className="input" required value={f.festivalName} onChange={set('festivalName')} /></Field>
+            <Field label="അരി വില – 50 kg-ന് (₹)"><input type="number" inputMode="decimal" min="0" step="0.01" className="input" value={f.rice} onChange={set('rice')} /></Field>
+            <Field label="എണ്ണ വില – ഒരു പാട്ടയ്ക്ക് (₹)"><input type="number" inputMode="decimal" min="0" step="0.01" className="input" value={f.oil} onChange={set('oil')} /></Field>
             <Field label="അവസാന തീയതി"><input type="date" className="input" required value={f.deadline} onChange={set('deadline')} /></Field>
             <Field label="ഓർമ്മപ്പെടുത്തൽ തീയതികൾ (YYYY-MM-DD, comma)"><input className="input" value={f.reminders} onChange={set('reminders')} /></Field>
             <Field label="മറ്റ് സാധനങ്ങളുടെ യൂണിറ്റുകൾ (comma)" wide><input className="input" required value={f.units} onChange={set('units')} /></Field>
@@ -33,7 +35,7 @@ export default function Settings() {
         <div className="flex flex-wrap gap-2">
           {!locked && <button className="btn-outline" onClick={() => selectMember('')}>അംഗത്തെ മാറ്റുക</button>}
           <button className="btn-outline" onClick={() => { selectMember(''); void backend!.logout(); }}>Logout</button>
-          {DEMO && <button className="btn-outline text-red-700" onClick={() => { localStorage.removeItem('nediyavila-demo'); location.reload(); }}>Demo data reset</button>}
+          {DEMO && <button className="btn-outline text-red-700" onClick={() => { localStorage.removeItem('nediyavila-demo-2'); location.reload(); }}>Demo data reset</button>}
         </div>
         <p className="mt-3 text-sm text-stone-600">Android-ൽ install ചെയ്യാൻ: Chrome menu ⋮ → "Install app" / "Add to Home screen".</p>
       </Card>
